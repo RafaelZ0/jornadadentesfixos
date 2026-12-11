@@ -12,7 +12,7 @@ export function BotaoGrupo() {
       className="min-h-20! px-4! text-lg! sm:w-full!"
     >
       <IconeWhatsapp />
-      Entrar no grupo da Jornada
+      Entrar no grupo do Natal do Sorriso
     </Button>
   );
 }

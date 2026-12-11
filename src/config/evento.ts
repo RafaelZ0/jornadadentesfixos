@@ -194,3 +194,31 @@ export const evento = {
     grupo: "/grupo",
   },
 } as const;
+
+export const natal = {
+  nome: "Natal do Sorriso",
+  datas: "17 e 18 de dezembro",
+  local: "Rodovia Ricardo Barbieri, 139, Boa Vista, Cachoeiro de Itapemirim - ES",
+  encerramentoInscricoes: Date.parse("2026-12-17T00:00:00-03:00"),
+  fimEvento: Date.parse("2026-12-19T00:00:00-03:00"),
+  confirmacao: "Nossa equipe confirma o dia e o horário pelo WhatsApp.",
+  chamadaDisponibilidade: "Fale com a equipe para ver a disponibilidade nos dias do evento.",
+  whatsappUrl: `https://wa.me/${evento.whatsapp.clinicaE164}?text=${encodeURIComponent(
+    "Olá! Gostaria de combinar minha visita ao Natal do Sorriso.",
+  )}`,
+  canalYoutube: "https://www.youtube.com/@InstitutoDrPabloSantos/streams",
+  lives: [
+    { data: "2026-12-08", rotulo: "8 de dezembro", tema: "Dentes fixos e rotina real" },
+    { data: "2026-12-10", rotulo: "10 de dezembro", tema: "Prótese protocolo por dentro" },
+    {
+      data: "2026-12-12",
+      rotulo: "Sábado, 12 de dezembro",
+      tema: "Sua visita ao Natal do Sorriso, como chegar preparado",
+      inicio: Date.parse("2026-12-12T19:30:00-03:00"),
+    },
+  ],
+} as const;
+
+export function inscricaoNatalAberta(agora = Date.now()) {
+  return agora < natal.encerramentoInscricoes;
+}

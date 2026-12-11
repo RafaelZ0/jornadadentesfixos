@@ -12,8 +12,8 @@ export function AvisoSeguranca() {
         Para sua segurança
       </Heading>
       <Text>
-        O grupo é só de avisos. Só a equipe da Jornada envia mensagens, com os
-        links das lives e da aula.
+        O grupo é só de avisos. A equipe envia informações sobre o encontro
+        presencial e as lives de aquecimento.
       </Text>
       <Text>
         <strong className="font-bold">

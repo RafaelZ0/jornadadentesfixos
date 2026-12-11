@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { Campo, digitarWhatsapp } from "@/components/ui/Campo";
-import { evento } from "@/config/evento";
+import { evento, natal } from "@/config/evento";
 import { aceitouCookies } from "@/lib/consentimento";
 import { enviarInscricao } from "@/lib/inscricao";
 import { mensagens } from "@/lib/mensagens";
@@ -76,6 +76,7 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
   const [tocados, setTocados] = useState<Partial<Record<Campo, boolean>>>({});
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState(false);
+  const [encerrada, setEncerrada] = useState(false);
 
   function atualizar<C extends Campo>(campo: C, valor: Valores[C]) {
     const novos = { ...valores, [campo]: valor };
@@ -141,7 +142,9 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
       }
 
       liberar();
-      if (resultado.erros) {
+      if (resultado.encerrada) {
+        setEncerrada(true);
+      } else if (resultado.erros) {
         setErros(resultado.erros);
         const invalido = CAMPOS.find((campo) => resultado.erros?.[campo]);
         if (invalido) focar(formulario, invalido);
@@ -152,6 +155,10 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
       liberar();
       setErroEnvio(true);
     }
+  }
+
+  if (encerrada) {
+    return <Button href={natal.whatsappUrl}>{natal.chamadaDisponibilidade}</Button>;
   }
 
   return (
@@ -229,14 +236,11 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
           aria-describedby={idAceite}
           className="sm:w-full!"
         >
-          Quero receber o link no WhatsApp
+          Quero combinar minha visita
         </Button>
-        <p className="text-center text-sm leading-[1.4] text-ink-2">
-          É gratuito e sem compromisso. Não pedimos pagamento.
-        </p>
         {/* O aceite: quem envia o formulário concorda com este texto. A API grava o registro na planilha. */}
         <p id={idAceite} className="text-center text-xs leading-[1.5] text-balance text-ink-2">
-          Ao se inscrever, você concorda em receber as informações da aula
+          Ao se cadastrar, você concorda em receber informações do Natal do Sorriso
           pelo WhatsApp e com a nossa{" "}
           <a
             href={evento.rotas.privacidade}

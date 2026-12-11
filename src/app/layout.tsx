@@ -6,7 +6,7 @@ import { CapturaOrigem } from "@/components/CapturaOrigem";
 import { Footer } from "@/components/Footer";
 import { GoogleTagManager } from "@/components/rastreamento/GoogleTagManager";
 import { GoogleTagManagerNoscript } from "@/components/rastreamento/GoogleTagManagerNoscript";
-import { evento } from "@/config/evento";
+import { evento, natal } from "@/config/evento";
 import "./globals.css";
 
 const literata = Literata({
@@ -23,18 +23,18 @@ const atkinson = Atkinson_Hyperlegible({
   display: "swap",
 });
 
-const descricao = `Aula gratuita e ao vivo com o ${evento.responsavelTecnico.nome}: entenda os 3 passos para trocar a dentadura por dentes fixos. Terça, 24/11, às 19h30.`;
+const descricao = `${natal.nome}, dias ${natal.datas}, presencial, no ${evento.clinica.nome}. ${natal.confirmacao}`;
 
 export const metadata: Metadata = {
   metadataBase: process.env.NEXT_PUBLIC_SITE_URL
     ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
-    : undefined,
-  title: { default: evento.nome, template: `%s | ${evento.nomeCurto}` },
+    : new URL(`https://${evento.dominioProducao}`),
+  title: { default: natal.nome, template: `%s | ${natal.nome}` },
   description: descricao,
   openGraph: {
-    title: evento.aula.titulo,
+    title: natal.nome,
     description: descricao,
-    siteName: evento.nomeCurto,
+    siteName: natal.nome,
     locale: "pt_BR",
     type: "website",
   },

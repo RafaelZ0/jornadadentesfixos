@@ -67,7 +67,7 @@ export function AvisoCookies() {
     >
       <div className="mx-auto flex w-full max-w-[calc(var(--container)+2*var(--gutter))] items-center gap-4 px-(--gutter)">
         <p className="min-w-0 flex-1 text-xs leading-[1.4] text-ink">
-          Usamos cookies para medir a divulgação da aula. Saiba mais na{" "}
+        Usamos cookies para medir a divulgação do evento. Saiba mais na{" "}
           <Link
             href={evento.rotas.privacidade}
             className="text-accent underline underline-offset-4"

@@ -12,7 +12,7 @@ export type Inscricao = Origem & {
 
 type Resultado =
   | { ok: true; eventId: string }
-  | { ok: false; erros?: Record<string, string> };
+  | { ok: false; erros?: Record<string, string>; encerrada?: boolean };
 
 export async function enviarInscricao(
   inscricao: Inscricao,

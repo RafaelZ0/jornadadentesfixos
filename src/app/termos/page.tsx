@@ -1,41 +1,40 @@
 import type { Metadata } from "next";
 import { BlocoLegal, ListaLegal, PaginaLegal } from "@/components/PaginaLegal";
 import { Text } from "@/components/ui/Text";
-import { evento } from "@/config/evento";
+import { evento, natal } from "@/config/evento";
 
 export const metadata: Metadata = {
   title: "Termos de Uso",
-  description: `Regras de participação em ${evento.nomeCurto}.`,
+  description: `Regras de participação no ${natal.nome}.`,
 };
 
 export default function TermosPage() {
-  const { clinica, nome } = evento;
+  const { clinica } = evento;
 
   return (
     <PaginaLegal titulo="Termos de Uso">
       <Text tipo="abertura">
-        Estas são as regras para participar de {nome}, organizada pelo{" "}
+        Estas são as regras para participar do {natal.nome}, organizado pelo{" "}
         {clinica.nome}.
       </Text>
 
-      <BlocoLegal titulo="A aula é gratuita e educativa">
+      <BlocoLegal titulo="A visita é presencial">
         <Text>
-          A aula é gratuita, online e tem caráter educativo. O objetivo é
-          explicar, em linguagem simples, como funciona o tratamento com
-          implantes.
+          O encontro acontece na clínica, nos dias 17 e 18 de dezembro de 2026.
+          { " " }{natal.confirmacao}
         </Text>
       </BlocoLegal>
 
-      <BlocoLegal titulo="A aula não substitui uma consulta">
+      <BlocoLegal titulo="As lives são educativas">
         <Text>
-          As informações da aula são gerais. Cada caso é diferente, e nada do
+          As informações das lives são gerais. Cada caso é diferente, e nada do
           que é dito substitui a consulta com um profissional.
         </Text>
       </BlocoLegal>
 
       <BlocoLegal titulo="Não há promessa de resultado">
         <Text>
-          Nem a aula nem este site prometem resultado. O resultado de qualquer
+          Nem as lives nem este site prometem resultado. O resultado de qualquer
           tratamento depende de cada pessoa.
         </Text>
       </BlocoLegal>
@@ -49,7 +48,7 @@ export default function TermosPage() {
       </BlocoLegal>
 
       <BlocoLegal titulo="Regras do grupo de WhatsApp">
-        <Text>O grupo existe para enviar as informações da Jornada.</Text>
+        <Text>O grupo existe para enviar as informações do Natal do Sorriso.</Text>
         <ListaLegal
           itens={[
             "Trate todas as pessoas com respeito.",
@@ -66,8 +65,8 @@ export default function TermosPage() {
 
       <BlocoLegal titulo="Propriedade do conteúdo">
         <Text>
-          A aula, os vídeos, os textos e as imagens pertencem ao {clinica.nome}{" "}
-          e aos seus autores. Você pode assistir e indicar a aula, mas não pode
+          Os vídeos, os textos e as imagens pertencem ao {clinica.nome}{" "}
+          e aos seus autores. Você pode assistir e indicar as lives, mas não pode
           copiar, gravar para distribuir ou vender esse conteúdo sem
           autorização por escrito.
         </Text>

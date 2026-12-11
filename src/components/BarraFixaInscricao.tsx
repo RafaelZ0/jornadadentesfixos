@@ -74,7 +74,7 @@ export function BarraFixaInscricao() {
       className="fixed inset-x-0 bottom-0 z-(--z-raised) border-t border-edge bg-paper px-(--gutter) pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
     >
       <Button onClick={irParaFormularioMaisProximo}>
-        Quero assistir à aula
+        Quero combinar minha visita
       </Button>
     </div>
   );

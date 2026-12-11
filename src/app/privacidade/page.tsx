@@ -41,7 +41,7 @@ export default function PrivacidadePage() {
       <BlocoLegal titulo="Para que usamos">
         <ListaLegal
           itens={[
-            "Enviar as informações da aula e das lives.",
+            "Enviar informações do Natal do Sorriso e das lives.",
             "Permitir que a nossa equipe fale com você sobre a avaliação.",
             "Medir o resultado dos nossos anúncios.",
           ]}
@@ -52,7 +52,7 @@ export default function PrivacidadePage() {
         <Text>
           A base legal é o seu consentimento. Ele é dado quando você envia o
           formulário de inscrição, que avisa logo abaixo do botão que você
-          concorda em receber as informações da aula pelo WhatsApp e com esta
+          concorda em receber informações do Natal do Sorriso pelo WhatsApp e com esta
           política. Você pode retirar esse consentimento quando quiser.
         </Text>
       </BlocoLegal>
@@ -99,7 +99,7 @@ export default function PrivacidadePage() {
       <BlocoLegal titulo="Como pedir a exclusão">
         <Text>
           Fale com a gente por {legal.canalPrivacidade}. Para sair do grupo da
-          Jornada, basta sair pelo próprio WhatsApp.
+          Natal do Sorriso, basta sair pelo próprio WhatsApp.
         </Text>
       </BlocoLegal>
     </PaginaLegal>

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { evento } from "@/config/evento";
+import { evento, inscricaoNatalAberta } from "@/config/evento";
 import { excedeuLimite } from "@/lib/limite";
 import { mensagens } from "@/lib/mensagens";
 import { idCompleteRegistration } from "@/lib/event-id";
@@ -98,6 +98,12 @@ export async function POST(request: NextRequest) {
   const nativo =
     tipo.includes("application/x-www-form-urlencoded") ||
     tipo.includes("multipart/form-data");
+
+  if (!inscricaoNatalAberta()) {
+    return nativo
+      ? NextResponse.redirect(new URL("/#inscricao", request.url), 303)
+      : NextResponse.json({ ok: false, encerrada: true }, { status: 410 });
+  }
 
   const sucesso = (eventId: string) =>
     nativo
