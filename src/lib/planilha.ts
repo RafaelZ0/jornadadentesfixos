@@ -5,7 +5,10 @@ const TIMEOUT_MS = 8000;
 const TENTATIVAS = 2;
 
 /** Envia um registro para o Apps Script. Devolve false se não conseguiu gravar. */
-export async function salvarNaPlanilha(registro: Record<string, unknown>) {
+export async function salvarNaPlanilha(
+  registro: Record<string, unknown>,
+  exigeConfirmacaoNatal = false,
+) {
   // Fora da produção, só grava numa planilha de teste. Sem ela, não grava e segue como se tivesse gravado.
   const url = emProducao
     ? process.env.GOOGLE_SHEETS_WEBHOOK_URL
@@ -32,7 +35,7 @@ export async function salvarNaPlanilha(registro: Record<string, unknown>) {
 
       // Sem acesso público, o Google devolve uma página HTML, e o parse falha aqui.
       const dados = JSON.parse(await resposta.text());
-      if (dados.ok === true) return true;
+      if (dados.ok === true && (!exigeConfirmacaoNatal || dados.qualificacao_natal === true)) return true;
       console.error("Planilha recusou o registro", dados.erro, { tentativa });
     } catch (erro) {
       console.error("Falha ao falar com a planilha", String(erro), { tentativa });

@@ -11,7 +11,9 @@ import {
 } from "react";
 import { Button } from "@/components/ui/Button";
 import { Campo, digitarWhatsapp } from "@/components/ui/Campo";
+import { EtapaNatal, PerguntaNatal } from "@/components/PerguntaNatal";
 import { evento, natal } from "@/config/evento";
+import { consentimentoSaudeNatal, perguntasNatal, type RespostasNatal } from "@/config/qualificacao-natal";
 import { aceitouCookies } from "@/lib/consentimento";
 import { enviarInscricao } from "@/lib/inscricao";
 import { mensagens } from "@/lib/mensagens";
@@ -30,6 +32,8 @@ type Campo = keyof Valores;
 type Erros = Partial<Record<Campo, string>>;
 
 const CAMPOS: Campo[] = ["nome", "whatsapp", "cidade"];
+const PRIMEIRA_ETAPA_DE_PERGUNTAS = 2;
+const ETAPA_PRAZO = PRIMEIRA_ETAPA_DE_PERGUNTAS + perguntasNatal.findIndex(({ campo }) => campo === "prazo");
 
 function validar(campo: Campo, valores: Valores) {
   switch (campo) {
@@ -54,10 +58,13 @@ type LeadFormProps = {
   chamada?: string;
   /** Formulário do topo: é ele que mostra o erro de um envio sem JavaScript. */
   principal?: boolean;
+  qualificacaoAtiva?: boolean;
 };
 
-export function LeadForm({ chamada, principal = false }: LeadFormProps) {
+export function LeadForm({ chamada, principal = false, qualificacaoAtiva = false }: LeadFormProps) {
   const router = useRouter();
+  const interativo = useSyncExternalStore(semMudancas, () => true, () => false);
+  const qualificar = qualificacaoAtiva && interativo;
   const retornoComErro = useSyncExternalStore(
     semMudancas,
     () => principal && voltouComErro(),
@@ -65,6 +72,7 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
   );
   const idCidades = useId();
   const idAceite = useId();
+  const idEtapa = useId();
   const travado = useRef(false);
 
   const [valores, setValores] = useState<Valores>({
@@ -77,6 +85,19 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState(false);
   const [encerrada, setEncerrada] = useState(false);
+  const [etapa, setEtapa] = useState(0);
+  const [autorizaSaude, setAutorizaSaude] = useState(false);
+  const [autorizaContato, setAutorizaContato] = useState(false);
+  const [respostas, setRespostas] = useState<RespostasNatal>({});
+  const pergunta = perguntasNatal[etapa - PRIMEIRA_ETAPA_DE_PERGUNTAS];
+  const etapaFinal = perguntasNatal.length + PRIMEIRA_ETAPA_DE_PERGUNTAS;
+  const consentimentoVisivel = !qualificar || etapa === etapaFinal;
+
+  function mudarEtapa(proxima: number) {
+    setErroEnvio(false);
+    setEtapa(proxima);
+    requestAnimationFrame(() => document.getElementById(idEtapa)?.focus());
+  }
 
   function atualizar<C extends Campo>(campo: C, valor: Valores[C]) {
     const novos = { ...valores, [campo]: valor };
@@ -109,6 +130,7 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
     if (travado.current) return;
 
     const formulario = e.currentTarget;
+    if (qualificar && etapa !== 0 && etapa !== etapaFinal) return;
     const novosErros: Erros = {};
     for (const campo of CAMPOS) novosErros[campo] = validar(campo, valores);
     setErros(novosErros);
@@ -118,6 +140,12 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
       focar(formulario, primeiroInvalido);
       return;
     }
+
+    if (qualificar && etapa === 0) {
+      mudarEtapa(1);
+      return;
+    }
+    if (qualificar && !autorizaContato) return;
 
     travado.current = true;
     setEnviando(true);
@@ -133,6 +161,13 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
         cidade: valores.cidade.trim(),
         site: robo.value,
         cookies_aceitos: aceitouCookies(),
+        ...(qualificar && {
+          qualificacao: {
+            respostas,
+            autoriza_saude: autorizaSaude,
+            autoriza_contato: autorizaContato,
+          },
+        }),
       });
 
       if (resultado.ok) {
@@ -147,7 +182,10 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
       } else if (resultado.erros) {
         setErros(resultado.erros);
         const invalido = CAMPOS.find((campo) => resultado.erros?.[campo]);
-        if (invalido) focar(formulario, invalido);
+        if (invalido) {
+          mudarEtapa(0);
+          requestAnimationFrame(() => focar(formulario, invalido));
+        }
       } else {
         setErroEnvio(true);
       }
@@ -177,46 +215,92 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
           {chamada}
         </h2>
       )}
-      <Campo
-        rotulo="Seu nome"
-        name="nome"
-        type="text"
-        autoComplete="name"
-        value={valores.nome}
-        erro={erros.nome}
-        onChange={(e) => atualizar("nome", e.target.value)}
-        onBlur={() => aoSair("nome")}
-      />
-      <Campo
-        rotulo="Seu WhatsApp com DDD"
-        name="whatsapp"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel-national"
-        dica="Exemplo: (28) 99999-0000"
-        value={valores.whatsapp}
-        erro={erros.whatsapp}
-        onChange={aoDigitarWhatsapp}
-        onBlur={() => aoSair("whatsapp")}
-      />
-      <Campo
-        rotulo="Sua cidade (opcional)"
-        name="cidade"
-        type="text"
-        required={false}
-        maxLength={120}
-        autoComplete="address-level2"
-        list={idCidades}
-        value={valores.cidade}
-        erro={erros.cidade}
-        onChange={(e) => atualizar("cidade", e.target.value)}
-        onBlur={() => aoSair("cidade")}
-      />
-      <datalist id={idCidades}>
-        {evento.cidadesDaRegiao.map((cidade) => (
-          <option key={cidade} value={cidade} />
-        ))}
-      </datalist>
+      {qualificar && <EtapaNatal id={idEtapa} atual={etapa + 1} total={etapaFinal + 1} />}
+      <div className={qualificar && etapa !== 0 ? "hidden" : "flex flex-col gap-5"}>
+        <Campo
+          rotulo="Seu nome"
+          name="nome"
+          type="text"
+          autoComplete="name"
+          value={valores.nome}
+          erro={erros.nome}
+          onChange={(e) => atualizar("nome", e.target.value)}
+          onBlur={() => aoSair("nome")}
+        />
+        <Campo
+          rotulo="Seu WhatsApp com DDD"
+          name="whatsapp"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel-national"
+          dica="Exemplo: (28) 99999-0000"
+          value={valores.whatsapp}
+          erro={erros.whatsapp}
+          onChange={aoDigitarWhatsapp}
+          onBlur={() => aoSair("whatsapp")}
+        />
+        <Campo
+          rotulo="Sua cidade (opcional)"
+          name="cidade"
+          type="text"
+          required={false}
+          maxLength={120}
+          autoComplete="address-level2"
+          list={idCidades}
+          value={valores.cidade}
+          erro={erros.cidade}
+          onChange={(e) => atualizar("cidade", e.target.value)}
+          onBlur={() => aoSair("cidade")}
+        />
+        <datalist id={idCidades}>
+          {evento.cidadesDaRegiao.map((cidade) => (
+            <option key={cidade} value={cidade} />
+          ))}
+        </datalist>
+      </div>
+
+      {qualificar && etapa === 1 && (
+        <div className="flex flex-col gap-3">
+          <h3 className="font-display text-title font-semibold">Sobre sua saúde bucal</h3>
+          <p className="text-lg">Você pode pular estas perguntas e continuar com o cadastro.</p>
+          <label className="flex min-h-14 items-start gap-3 text-lg">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-action"
+              checked={autorizaSaude}
+              onChange={(e) => setAutorizaSaude(e.target.checked)}
+            />
+            {consentimentoSaudeNatal}
+          </label>
+          <Button disabled={!autorizaSaude} onClick={() => mudarEtapa(PRIMEIRA_ETAPA_DE_PERGUNTAS)}>
+            Responder às perguntas
+          </Button>
+          <button
+            type="button"
+            className="min-h-14 cursor-pointer font-bold text-accent underline underline-offset-4"
+            onClick={() => {
+              setAutorizaSaude(false);
+              setRespostas(({ prazo, visita }) => ({ prazo, visita }));
+              mudarEtapa(ETAPA_PRAZO);
+            }}
+          >
+            Pular perguntas sobre saúde
+          </button>
+        </div>
+      )}
+
+      {qualificar && pergunta && (
+        <>
+          <PerguntaNatal
+            pergunta={pergunta}
+            resposta={respostas[pergunta.campo]}
+            aoResponder={(resposta) => setRespostas((antes) => ({ ...antes, [pergunta.campo]: resposta }))}
+          />
+          <Button disabled={!respostas[pergunta.campo]} onClick={() => mudarEtapa(etapa + 1)}>
+            Continuar
+          </Button>
+        </>
+      )}
 
       {/* Campo isca: pessoas não veem, robôs preenchem. */}
       <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
@@ -229,10 +313,23 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
         />
       </div>
 
-      <div className="flex flex-col gap-2">
+      {qualificar && etapa === 0 && <Button type="submit">Continuar</Button>}
+      {consentimentoVisivel && <div className="flex flex-col gap-2">
+        {qualificar && (
+          <label className="flex min-h-14 items-start gap-3 text-lg">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 shrink-0 accent-action"
+              checked={autorizaContato}
+              onChange={(e) => setAutorizaContato(e.target.checked)}
+            />
+            Autorizo o contato pelo WhatsApp para combinar minha visita e receber informações do evento.
+          </label>
+        )}
         <Button
           type="submit"
           loading={enviando}
+          disabled={qualificar && !autorizaContato && !enviando}
           aria-describedby={idAceite}
           className="sm:w-full!"
         >
@@ -240,8 +337,8 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
         </Button>
         {/* O aceite: quem envia o formulário concorda com este texto. A API grava o registro na planilha. */}
         <p id={idAceite} className="text-center text-xs leading-[1.5] text-balance text-ink-2">
-          Ao se cadastrar, você concorda em receber informações do Natal do Sorriso
-          pelo WhatsApp e com a nossa{" "}
+          {qualificar ? "Saiba como usamos seus dados na " :
+            "Ao se cadastrar, você concorda em receber informações do Natal do Sorriso pelo WhatsApp e com a nossa "}
           <a
             href={evento.rotas.privacidade}
             target="_blank"
@@ -252,7 +349,17 @@ export function LeadForm({ chamada, principal = false }: LeadFormProps) {
           </a>
           .
         </p>
-      </div>
+      </div>}
+      {qualificar && etapa > 0 && (
+        <button
+          type="button"
+          disabled={enviando}
+          className="min-h-14 cursor-pointer font-bold text-accent underline underline-offset-4"
+          onClick={() => mudarEtapa(etapa === ETAPA_PRAZO && !autorizaSaude ? 1 : etapa - 1)}
+        >
+          Voltar
+        </button>
+      )}
 
       {(erroEnvio || (retornoComErro && !enviando)) && (
         <p role="alert" className="text-sm leading-[1.4] font-bold text-error">

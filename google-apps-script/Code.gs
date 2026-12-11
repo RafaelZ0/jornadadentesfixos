@@ -34,6 +34,11 @@ var COLUNA_WHATSAPP = COLUNAS.indexOf('WhatsApp') + 1;
 var COLUNA_STATUS = COLUNAS.indexOf('Status do contato') + 1;
 var COLUNA_GCLID = COLUNAS.indexOf('gclid') + 1;
 var STATUS = ['Novo', 'Em contato', 'Sem resposta', 'Não quer'];
+var CAMPOS_NATAL = ['situacao', 'tempo', 'incomodo', 'avaliacao', 'prazo', 'visita'];
+var COLUNAS_NATAL = [
+  'Natal: situação', 'Natal: tempo', 'Natal: incômodo', 'Natal: avaliação anterior',
+  'Natal: prazo', 'Natal: visita presencial', 'Natal: consentimento de saúde',
+];
 
 var ABA_VAGAS = 'Vagas';
 var COLUNAS_VAGAS = [
@@ -61,6 +66,7 @@ function doPost(e) {
   var trava = LockService.getScriptLock();
   var comTrava = false;
   var avisar = null;
+  var qualificacaoNatalGravada = false;
 
   try {
     var dados = JSON.parse(e.postData.contents);
@@ -84,7 +90,7 @@ function doPost(e) {
     } else {
       var aba = planilha.getSheetByName(ABA);
       if (!aba) return responder_(false, 'aba_ausente');
-      gravar_(aba, dados);
+      qualificacaoNatalGravada = gravar_(aba, dados);
     }
 
     SpreadsheetApp.flush();
@@ -97,7 +103,7 @@ function doPost(e) {
 
   // Depois de soltar a trava: o e-mail não segura os outros pedidos. Se falhar, o pedido já está salvo.
   if (avisar) avisarPorEmail_(avisar);
-  return responder_(true);
+  return responder_(true, null, qualificacaoNatalGravada);
 }
 
 function doGet() {
@@ -197,6 +203,7 @@ function formatarLinhasDeVaga_(intervalo) {
 }
 
 function gravar_(aba, d) {
+  if (d.qualificacao_natal) garantirCabecalhoNatal_(aba);
   var whatsapp = String(d.whatsapp).replace(/\D/g, '');
   var linha = encontrarLinha_(aba, whatsapp);
   var nova = !linha;
@@ -235,6 +242,33 @@ function gravar_(aba, d) {
       .setDataValidation(regraDeStatus_())
       .setValue(STATUS[0]);
   }
+  if (d.qualificacao_natal) {
+    var respostas = CAMPOS_NATAL.map(function(campo) {
+      return texto_(d.qualificacao_natal[campo]);
+    });
+    respostas.push(texto_(d.consentimento_saude_natal));
+    aba.getRange(linha, COLUNAS.length + 1, 1, respostas.length)
+      .setNumberFormat('@')
+      .setValues([respostas]);
+    return true;
+  }
+  return false;
+}
+
+function garantirCabecalhoNatal_(aba) {
+  var ultima = COLUNAS.length + COLUNAS_NATAL.length;
+  if (aba.getMaxColumns() < ultima) {
+    aba.insertColumnsAfter(aba.getMaxColumns(), ultima - aba.getMaxColumns());
+  }
+  var cabecalho = aba.getRange(1, COLUNAS.length + 1, 1, COLUNAS_NATAL.length);
+  var existente = cabecalho.getValues()[0];
+  if (existente.every(function(valor, indice) { return valor === COLUNAS_NATAL[indice]; })) return;
+  if (!cabecalho.isBlank()) throw new Error('As colunas do Natal já estão em uso');
+  var linhasComDados = aba.getLastRow() - 1;
+  if (linhasComDados > 0 && !aba.getRange(2, COLUNAS.length + 1, linhasComDados, COLUNAS_NATAL.length).isBlank()) {
+    throw new Error('As colunas do Natal já estão em uso');
+  }
+  cabecalho.setValues([COLUNAS_NATAL]).setFontWeight('bold');
 }
 
 // Planilhas criadas antes destas colunas: o cabeçalho entra na primeira inscrição.
@@ -398,8 +432,9 @@ function segredoValido_(recebido) {
   return Boolean(segredo) && recebido === segredo;
 }
 
-function responder_(ok, erro) {
+function responder_(ok, erro, qualificacaoNatalGravada) {
   var corpo = ok ? { ok: true } : { ok: false, erro: erro };
+  if (qualificacaoNatalGravada) corpo.qualificacao_natal = true;
   return ContentService.createTextOutput(JSON.stringify(corpo)).setMimeType(
     ContentService.MimeType.JSON,
   );

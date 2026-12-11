@@ -10,6 +10,7 @@ import { Heading } from "@/components/ui/Heading";
 import { Section } from "@/components/ui/Section";
 import { Text } from "@/components/ui/Text";
 import { evento, inscricaoNatalAberta, natal } from "@/config/evento";
+import { qualificacaoNatalAtiva } from "@/config/qualificacao-natal";
 import { horaDaVisita } from "@/lib/replay";
 
 function HeroNatal({ agora }: { agora: number }) {
@@ -32,13 +33,19 @@ function HeroNatal({ agora }: { agora: number }) {
             </Text>
           )}
           {terminou && <Text>O evento presencial foi realizado nos dias 17 e 18 de dezembro.</Text>}
+          {terminou && agora < natal.fimAcompanhamento && (
+            <Text>
+              Entre 19 e 23 de dezembro, nossa equipe retorna a quem pediu ou
+              combinou o acompanhamento durante a visita.
+            </Text>
+          )}
         </div>
 
         <div id="inscricao" className="scroll-mt-4 flex flex-col gap-4 rounded-card border border-edge bg-surface p-4 md:col-start-2 md:row-span-2 md:row-start-1 md:self-start md:p-7">
           {aberto ? (
             <>
               <Text>{natal.confirmacao}</Text>
-              <LeadForm chamada="Cadastre-se até 16 de dezembro" principal />
+              <LeadForm chamada="Cadastre-se até 16 de dezembro" principal qualificacaoAtiva={qualificacaoNatalAtiva()} />
               <Text tipo="apoio">
                 Já está no grupo?{" "}
                 <a className="font-bold text-accent underline underline-offset-4" href={natal.whatsappUrl}>
@@ -89,7 +96,13 @@ function ProgramacaoNatal({ agora }: { agora: number }) {
                   {"inicio" in live && agora < live.inicio ? "Próxima live" : "No canal do YouTube"}
                 </Text>
               </div>
-              <Text>{live.tema}</Text>
+              <Text>
+                {"url" in live ? (
+                  <a className="font-bold text-accent underline underline-offset-4" href={live.url}>
+                    {live.tema}
+                  </a>
+                ) : live.tema}
+              </Text>
             </li>
           ))}
         </ul>

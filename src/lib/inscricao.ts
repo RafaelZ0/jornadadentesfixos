@@ -1,4 +1,5 @@
 import type { Origem } from "@/lib/origem";
+import type { RespostasNatal } from "@/config/qualificacao-natal";
 
 export type Inscricao = Origem & {
   nome: string;
@@ -8,6 +9,11 @@ export type Inscricao = Origem & {
   /** Campo isca contra robôs. */
   site: string;
   cookies_aceitos: boolean;
+  qualificacao?: {
+    respostas: RespostasNatal;
+    autoriza_saude: boolean;
+    autoriza_contato: boolean;
+  };
 };
 
 type Resultado =

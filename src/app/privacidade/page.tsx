@@ -32,6 +32,7 @@ export default function PrivacidadePage() {
         <ListaLegal
           itens={[
             "Nome e WhatsApp, que você informa na inscrição, e a cidade, se você quiser informar.",
+            "Respostas sobre sua visita e, se você autorizar, respostas opcionais sobre sua saúde bucal.",
             "Dados de navegação, como endereço IP, tipo de aparelho, navegador e a página de onde você veio.",
             "Cookies do Meta, a empresa dona do Facebook e do Instagram.",
           ]}
@@ -43,6 +44,7 @@ export default function PrivacidadePage() {
           itens={[
             "Enviar informações do Natal do Sorriso e das lives.",
             "Permitir que a nossa equipe fale com você sobre a avaliação.",
+            "Preparar o atendimento da sua visita com as respostas que você escolher fornecer.",
             "Medir o resultado dos nossos anúncios.",
           ]}
         />
@@ -54,6 +56,11 @@ export default function PrivacidadePage() {
           formulário de inscrição, que avisa logo abaixo do botão que você
           concorda em receber informações do Natal do Sorriso pelo WhatsApp e com esta
           política. Você pode retirar esse consentimento quando quiser.
+        </Text>
+        <Text>
+          As perguntas sobre saúde bucal pedem uma autorização específica. Você
+          pode pular essas perguntas e concluir o cadastro. As respostas ficam
+          na planilha da equipe para preparar sua visita.
         </Text>
       </BlocoLegal>
 

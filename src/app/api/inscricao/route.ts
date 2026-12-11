@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { evento, inscricaoNatalAberta } from "@/config/evento";
+import { perguntasNatal, qualificacaoNatalAtiva } from "@/config/qualificacao-natal";
 import { excedeuLimite } from "@/lib/limite";
 import { mensagens } from "@/lib/mensagens";
 import { idCompleteRegistration } from "@/lib/event-id";
@@ -10,6 +11,22 @@ import { salvarNaPlanilha } from "@/lib/planilha";
 import { somenteDigitos, whatsappValido } from "@/lib/whatsapp";
 
 const textoOpcional = z.string().max(500).optional();
+const respostasNatal = z.object({
+  situacao: z.enum(perguntasNatal[0].opcoes).optional(),
+  tempo: z.enum(perguntasNatal[1].opcoes).optional(),
+  incomodo: z.enum(perguntasNatal[2].opcoes).optional(),
+  avaliacao: z.enum(perguntasNatal[3].opcoes).optional(),
+  prazo: z.enum(perguntasNatal[4].opcoes),
+  visita: z.enum(perguntasNatal[5].opcoes),
+});
+const qualificacaoNatal = z.object({
+  respostas: respostasNatal,
+  autoriza_saude: z.boolean(),
+  autoriza_contato: z.literal(true),
+}).refine(({ respostas, autoriza_saude }) => {
+  const saude = [respostas.situacao, respostas.tempo, respostas.incomodo, respostas.avaliacao];
+  return autoriza_saude ? saude.every(Boolean) : saude.every((resposta) => resposta === undefined);
+});
 
 const esquema = z.object({
   nome: z.string().trim().min(2, mensagens.nome).max(120, mensagens.nome),
@@ -28,6 +45,7 @@ const esquema = z.object({
   url_origem: z.string().max(2000).optional(),
   fbclid_em: z.number().int().positive().optional(),
   cookies_aceitos: z.boolean().optional(),
+  qualificacao: qualificacaoNatal.optional(),
 });
 
 type Lead = z.infer<typeof esquema> & {
@@ -138,18 +156,29 @@ export async function POST(request: NextRequest) {
     return falha(400, erros);
   }
 
+  const { qualificacao, ...dados } = validacao.data;
+  if (qualificacao && !qualificacaoNatalAtiva()) return falha(503);
+
+  const aceite = registroDoAceite();
   const lead: Lead = {
-    ...validacao.data,
+    ...dados,
     whatsapp: `55${somenteDigitos(validacao.data.whatsapp)}`,
     event_id,
     // true mantém o "Sim" no Apps Script antigo; o registro entra quando o script novo for publicado.
     consentimento: true,
-    consentimento_registro: registroDoAceite(),
+    consentimento_registro: qualificacao ? `aceite explícito de contato: ${aceite}` : aceite,
   };
 
-  if (!(await salvarNaPlanilha(lead))) {
-    // A pessoa segue em frente. O lead fica no log do servidor para recuperar depois.
-    console.error("LEAD_NAO_SALVO", JSON.stringify(lead));
+  const registro = qualificacao
+    ? {
+        ...lead,
+        qualificacao_natal: qualificacao.respostas,
+        consentimento_saude_natal: qualificacao.autoriza_saude ? aceite : "",
+      }
+    : lead;
+  if (!(await salvarNaPlanilha(registro, Boolean(qualificacao)))) {
+    console.error("LEAD_NAO_SALVO", { event_id });
+    if (qualificacao) return falha(503);
   }
 
   if (!evento.meta.exigeConsentimento || lead.cookies_aceitos) {

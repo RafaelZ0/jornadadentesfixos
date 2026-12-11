@@ -201,6 +201,7 @@ export const natal = {
   local: "Rodovia Ricardo Barbieri, 139, Boa Vista, Cachoeiro de Itapemirim - ES",
   encerramentoInscricoes: Date.parse("2026-12-17T00:00:00-03:00"),
   fimEvento: Date.parse("2026-12-19T00:00:00-03:00"),
+  fimAcompanhamento: Date.parse("2026-12-24T00:00:00-03:00"),
   confirmacao: "Nossa equipe confirma o dia e o horário pelo WhatsApp.",
   chamadaDisponibilidade: "Fale com a equipe para ver a disponibilidade nos dias do evento.",
   whatsappUrl: `https://wa.me/${evento.whatsapp.clinicaE164}?text=${encodeURIComponent(
@@ -215,6 +216,7 @@ export const natal = {
       rotulo: "Sábado, 12 de dezembro",
       tema: "Sua visita ao Natal do Sorriso, como chegar preparado",
       inicio: Date.parse("2026-12-12T19:30:00-03:00"),
+      url: "https://www.youtube.com/watch?v=xKwEkaPhxLA",
     },
   ],
 } as const;
